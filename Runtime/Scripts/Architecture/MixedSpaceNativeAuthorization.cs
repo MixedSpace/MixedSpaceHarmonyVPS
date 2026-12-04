@@ -9,7 +9,7 @@ namespace MixedSpace
     {
         /// <summary>
         /// Returns true only for native status zero; loading failures propagate to runtime diagnostics.
-        /// The xrloc server profile is re-asserted from the Inspector selection before verifying:
+        /// The selected xrloc server profile is re-asserted before verifying:
         /// the Editor cloud binding path can run before SDK initialization, so startup-time
         /// configuration alone cannot cover it.
         /// </summary>

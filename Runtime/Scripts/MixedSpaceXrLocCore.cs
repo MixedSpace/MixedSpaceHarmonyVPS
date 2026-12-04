@@ -41,12 +41,17 @@ namespace MixedSpace
         private readonly object m_Gate = new object();
         private readonly HashSet<int> m_ResidentMaps = new HashSet<int>();
         private readonly string m_PositionPriorLogPath;
+        private readonly MixedSpaceLocalizationDiagnostics m_LocalizationDiagnostics;
+        private bool? m_SupportsExtendedPrior;
 
         public MixedSpaceXrLocCore() : this(null) { }
 
-        internal MixedSpaceXrLocCore(string positionPriorLogPath)
+        internal MixedSpaceXrLocCore(string positionPriorLogPath) : this(positionPriorLogPath, null) { }
+
+        internal MixedSpaceXrLocCore(string positionPriorLogPath, MixedSpaceLocalizationDiagnostics diagnostics)
         {
             m_PositionPriorLogPath = positionPriorLogPath;
+            m_LocalizationDiagnostics = diagnostics;
         }
 
         public IMixedSpaceNativeRuntime Runtime => this;
@@ -236,7 +241,10 @@ namespace MixedSpace
 
             // 求解方式和角度由显式配置决定，定位失败不触发方向搜索。
             // Keep the configured solver and angle; localization misses never trigger orientation searches.
+            bool extendedPrior = SupportsExtendedPrior();
+            ValidatePriorSupport(positionPrior, extendedPrior);
             int solver = SolverFor(query);
+            if (!extendedPrior) solver &= 1;
             int angle = ScreenRotationAngle(profile);
             int? priorMapKey = positionPrior?.mapId;
             if (m_LastLoggedSolver != solver || m_LastLoggedAngle != angle ||
@@ -315,18 +323,29 @@ namespace MixedSpace
             };
 
             MixedSpaceXrLocCamera localCamera = camera;
+            var call = m_LocalizationDiagnostics?.BeginNative(
+                profile, mapIds, solver, image, localCamera, rotationPrior, positionPrior);
             var timer = System.Diagnostics.Stopwatch.StartNew();
-            if (positionPrior is MixedSpaceXrLocPosePrior nativePrior)
+            try
             {
-                status = MixedSpaceXrLocNative.LocalizeWithPrior(
-                    mapIds, mapIds.Length, ref image, ref localCamera, solver, rotationPrior, ref nativePrior, out pose);
+                if (positionPrior is MixedSpaceXrLocPosePrior nativePrior)
+                {
+                    status = MixedSpaceXrLocNative.LocalizeWithPrior(
+                        mapIds, mapIds.Length, ref image, ref localCamera, solver, rotationPrior, ref nativePrior, out pose);
+                }
+                else
+                {
+                    status = MixedSpaceXrLocNative.Localize(
+                        mapIds, mapIds.Length, ref image, ref localCamera, solver, rotationPrior, out pose);
+                }
+                elapsedMs = timer.ElapsedMilliseconds;
+                m_LocalizationDiagnostics?.CompleteNative(call, status, pose, elapsedMs);
             }
-            else
+            catch (Exception exception)
             {
-            status = MixedSpaceXrLocNative.Localize(
-                    mapIds, mapIds.Length, ref image, ref localCamera, solver, rotationPrior, out pose);
+                m_LocalizationDiagnostics?.Failed(call, exception, timer.ElapsedMilliseconds);
+                throw;
             }
-            elapsedMs = timer.ElapsedMilliseconds;
 
             if (m_PositionPriorLogPath != null && positionPrior is MixedSpaceXrLocPosePrior loggedPrior)
             {
@@ -346,20 +365,8 @@ namespace MixedSpace
             return status == (int)MixedSpaceXrLocStatus.Ok && pose.success != 0;
         }
 
-        /// <summary>
-        /// Tries every orientation convention the payload may want and locks in the
-        /// first that produces a pose.
-        ///
-        /// The C header claims a non-null rotation prior makes rotation_angle
-        /// redundant, but the shipped payload disagrees: XrLocLocalize reads
-        /// solver_type and picks the angle source from it alone - solver 1 derives
-        /// the image roll from the prior quaternion, every other value falls back to
-        /// image.rotation_angle and never looks at the prior. A caller that passes
-        /// solver 0 with rotation_angle 0 therefore pins the image to an arbitrary
-        /// quarter turn and feature matching can never converge, which is exactly the
-        /// "Ok but success == 0" signature. Rather than guess which quarter the
-        /// payload wants for this device, ask it once.
-        /// </summary>
+        // 先验必须属于本次搜索的地图，且使用有限的地图坐标。
+        // The prior must belong to a searched map and contain finite map coordinates.
         private static MixedSpaceXrLocPosePrior? BuildPositionPrior(
             int[] mapIds,
             MixedSpaceNativeLocalizationQuery query)
@@ -378,16 +385,41 @@ namespace MixedSpace
                 mapId = mapKey,
                 x = position.x,
                 y = position.y,
-                z = position.z
+                z = position.z,
+                scaleX = SanitizeScale(query.PriorScale.x),
+                scaleY = SanitizeScale(query.PriorScale.y),
+                scaleZ = SanitizeScale(query.PriorScale.z),
+                radius = IsFinite(query.Radius) && query.Radius > 0f ? query.Radius : 0d,
+                filterRadius = IsFinite(query.FilterRadius) && query.FilterRadius > 0f ? query.FilterRadius : 0d
             };
-            }
+        }
 
-            // Second sample of the same lease: identical bytes mean the buffer is a
-            // frozen snapshot rather than a live frame.
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
+        private static double SanitizeScale(float value) => IsFinite(value) && value > 0f ? value : 1d;
+
         private static int SolverFor(MixedSpaceNativeLocalizationQuery query) =>
-            query != null && query.Solver == MixedSpaceSolverType.Lean ? 1 : 0;
+            MixedSpaceSolver.ToFlags(query?.Solver ?? MixedSpaceSolverType.Default);
+
+        private bool SupportsExtendedPrior()
+        {
+            if (!m_SupportsExtendedPrior.HasValue)
+            {
+                int status = MixedSpaceXrLocNative.GetVersion(out MixedSpaceXrLocVersion version);
+                if (status != (int)MixedSpaceXrLocStatus.Ok)
+                    throw new InvalidOperationException($"Cannot query XRLoc version (status {status}).");
+                m_SupportsExtendedPrior = version.major > 2 || (version.major == 2 && version.minor >= 4);
+            }
+            return m_SupportsExtendedPrior.Value;
+        }
+
+        private static void ValidatePriorSupport(MixedSpaceXrLocPosePrior? prior, bool supported)
+        {
+            if (!supported && prior is MixedSpaceXrLocPosePrior value &&
+                (value.scaleX != 1d || value.scaleY != 1d || value.scaleZ != 1d ||
+                 value.radius > 0d || value.filterRadius > 0d))
+                throw new NotSupportedException("Prior Scale, Prior Radius and Filter Radius require XRLoc 2.4.0 or later on this platform.");
+        }
 
         /// <summary>
         /// "id:points" for each resident map, so a probe that matches nothing can be

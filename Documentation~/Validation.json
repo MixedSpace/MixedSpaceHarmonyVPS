@@ -646,5 +646,35 @@
       "releaseValidationSummaryZh": "真机对地图 260776 的 30 次定位中命中 7 次，确认计数超过 11，跟踪恢复后重新取帧并继续定位。"
     },
     "testProjectInputsPreserved": true
+  },
+  "xrloc240Parity": {
+    "date": "2026-12-02",
+    "referenceCommit": "52a9e049475a087c4d1b129236aeb3bf3778a155",
+    "cloudRunPlanSource": "reference working tree",
+    "xrlocVersion": "2.4.0",
+    "nativePriorBytes": 72,
+    "openHarmonyArm64HeaderAbiAssertions": "passed",
+    "scriptCompilation": {
+      "method": "Tuanjie 1.8.0 Roslyn and installed engine references",
+      "targets": [
+        "Editor",
+        "OpenHarmony"
+      ],
+      "successfulAssemblies": 9,
+      "errors": 0
+    },
+    "windowsReplayOfHarmonyCameraFrames": {
+      "authEnvironment": "Test",
+      "rawImageAngleDegrees": 0,
+      "residentMapIds": [
+        260776,
+        260777
+      ],
+      "frameCount": 11,
+      "priorMatches": 9,
+      "leanAndPriorMatches": 9,
+      "ellipsoidPriorAndResultFilter": "passed"
+    },
+    "xrloc240PhysicalDeviceSession": "pending"
   }
 }

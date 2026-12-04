@@ -32,6 +32,7 @@ namespace MixedSpace
         private bool m_MapRepositoryIsInjected;
         private MixedSpaceMapProvisioner m_MapProvisioner;
         private IMixedSpaceNativeCore m_NativeCore;
+        private MixedSpaceLocalizationDiagnostics m_LocalizationDiagnostics;
         private IMixedSpacePoseFusionFactory m_PoseFusionFactory;
         private IMixedSpaceCloudClient m_CloudClient;
         private bool m_CloudClientIsInjected;
@@ -70,15 +71,14 @@ namespace MixedSpace
             m_CloseManualLocalizationGate = closeManualLocalizationGate;
             m_HandleTrackingLoss = handleTrackingLoss;
             m_XrLocServerId = xrLocServerId;
-            // Server delegates are passed through, so Inspector edits reach the
-            // network layer on every request without rebuilding the composition.
+            // Resolve the selected environment when constructing each request.
             m_NetworkEnvironment = new MixedSpaceNetworkEnvironment(mapServer, localizeServer, xrLocServerId);
         }
 
-        /// <summary>Inspector-selected xrloc server profile, read live per use.</summary>
+        /// <summary>Selected xrloc server profile, read live per use.</summary>
         public int XrLocServerId => m_XrLocServerId != null
             ? m_XrLocServerId()
-            : (int)MixedSpaceXrLocServer.Production;
+            : MixedSpaceEnvironment.XrLocServerId;
 
         public MixedSpaceRuntime Runtime => m_Runtime;
         // Diagnostics must not construct services while reporting startup failures.
@@ -124,6 +124,8 @@ namespace MixedSpace
         public IMixedSpacePlatformInfo PlatformInfo =>
             m_PlatformInfo ??= new UnityMixedSpacePlatformInfo();
 
+        internal bool WritePoseLogs => m_Configuration.WritePoseLogs;
+
         public IMixedSpaceNativeCore NativeCore =>
             m_NativeCore ??= CreateNativeCore();
 
@@ -159,9 +161,24 @@ namespace MixedSpace
             string priorLogPath = m_Configuration.WritePoseLogs
                 ? MixedSpaceLocalizationJournal.GetPositionPriorLogPath()
                 : null;
-            var core = new MixedSpaceXrLocCore(priorLogPath);
+            var core = new MixedSpaceXrLocCore(priorLogPath, GetLocalizationDiagnostics());
             MixedSpaceLogger.Log($"xrloc version={MixedSpaceXrLocCore.DescribeVersion() ?? "unavailable"}");
             return core;
+        }
+
+        private MixedSpaceLocalizationDiagnostics GetLocalizationDiagnostics()
+        {
+            if (!m_Configuration.WritePoseLogs) return null;
+            if (m_LocalizationDiagnostics != null) return m_LocalizationDiagnostics;
+            string version;
+            try
+            {
+                version = m_NativeCore != null && !(m_NativeCore is MixedSpaceXrLocCore)
+                    ? "custom_native_core" : MixedSpaceXrLocCore.DescribeVersion() ?? "unavailable";
+            }
+            catch (Exception) { version = "unavailable"; }
+            return m_LocalizationDiagnostics = MixedSpaceLocalizationDiagnostics.Create(
+                m_Configuration, version, m_Platform?.GetType().FullName ?? "unknown");
         }
 
         private IMixedSpaceHttpTransport HttpTransport
@@ -226,12 +243,14 @@ namespace MixedSpace
                     progress => MixedSpaceCallbackGuard.Invoke(
                         () => m_Signals.CloudSolveProgress?.Invoke(progress),
                         nameof(m_Signals.CloudSolveProgress)));
+                cloud.Diagnostics = GetLocalizationDiagnostics();
                 var localOptions = new MixedSpaceOnDeviceOptions
                 {
                     ActivationMode = MixedSpaceProviderActivationMode.WhenNecessary,
                     SolverType = options.SolverType,
                     PriorNearestNeighborCount = options.PriorNearestNeighborCountMin,
-                    PriorRadius = options.PriorRadius
+                    PriorRadius = options.PriorRadius,
+                    PriorScale = options.PriorScale
                 };
                 var offline = new MixedSpaceOnDeviceLocalization(localOptions, maps, NativeCore, clock);
                 providers.Add(new MixedSpaceCloudWithOfflineFallback(cloud, offline,
@@ -413,6 +432,10 @@ namespace MixedSpace
         {
             foreach (IMixedSpaceLocalizationProvider provider in providers)
             {
+                if (provider is MixedSpaceCloudLocalization cloud)
+                    cloud.Diagnostics = GetLocalizationDiagnostics();
+                if (provider is MixedSpaceGeoLocalization geographic)
+                    geographic.Diagnostics = GetLocalizationDiagnostics();
                 if (provider is IMixedSpaceMapRepositoryConsumer repositoryConsumer)
                     repositoryConsumer.SetMapRepository(maps);
                 if (provider is IMixedSpaceNativeCoreConsumer nativeCoreConsumer)

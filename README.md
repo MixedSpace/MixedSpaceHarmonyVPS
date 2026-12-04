@@ -1,9 +1,9 @@
 # MixedSpaceHarmonyVPS
 
 - UPM 包名：`com.njyjxr.mixedspaceharmony`
-- 版本：`2.0.0`
+- 版本：`2.0.2`
 - GitHub 仓库：`MixedSpace/MixedSpaceHarmonyVPS`
-- 发布标签：`mixedspaceharmony/v2.0.0`
+- 发布标签：`mixedspaceharmony/v2.0.2`
 - 开发环境：团结引擎 1.8.0 / 2022.3.62t2，安装 OpenHarmony 构建模块。
 
 ## 通过 Package Manager 安装
@@ -11,20 +11,20 @@
 在 Package Manager 选择 **Add package from git URL**，输入：
 
 ```text
-https://github.com/MixedSpace/MixedSpaceHarmonyVPS.git#mixedspaceharmony/v2.0.0
+https://github.com/MixedSpace/MixedSpaceHarmonyVPS.git#mixedspaceharmony/v2.0.2
 ```
 
-OpenUPM 收录且 `2.0.0` 构建完成后，可在 **Project Settings > Package Manager** 添加 Scoped Registry：
+OpenUPM 收录且 `2.0.2` 构建完成后，可在 **Project Settings > Package Manager** 添加 Scoped Registry：
 
 - Name：`OpenUPM`
 - URL：`https://package.openupm.com`
 - Scope：`com.njyjxr.mixedspaceharmony`
 
-然后通过 **Add package by name** 安装 `com.njyjxr.mixedspaceharmony`，版本填 `2.0.0`。
+然后通过 **Add package by name** 安装 `com.njyjxr.mixedspaceharmony`，版本填 `2.0.2`。
 
 下面的验证记录来自提供的鸿蒙 SDK，历史验证路径见 `Documentation~/Validation.json`。
 
-本次重新打包日期：2026-11-19。通用能力同步自参考 MixedSpacePackage（6a1efcd），XRLoc 为 2.3.0，PoseFusion 为 1.2.0；保留独立鸿蒙发行结构和轻量示例。已包含离线授权缓存单次刷新、相机启动修正及绿色/青蓝色屏幕日志移除。Developer Token 留空。验证范围与结果见 Documentation~/Validation.json；地图现场定位稍后实测。
+MixedSpace Harmony SDK 2.0.2 于 2026-12-03 重新打包，对照参考 MixedSpacePackage（3f9e100）。开启 **Write Pose Logs + Images** 时，XRLoc 原生回调写入应用持久数据目录的会话日志。XRLoc 为 2.4.0，PoseFusion 为 1.2.0。鸿蒙示例使用 AR Engine、4DoF 与位置先验。
 
 独立鸿蒙 SDK 包目录：`MixedSpaceHarmonyPackage`。鸿蒙库和桥接代码位于 `Runtime/MixedSpace`。
 
@@ -63,7 +63,7 @@ OpenUPM 收录且 `2.0.0` 构建完成后，可在 **Project Settings > Package 
 
 本包使用 `com.njyjxr.mixedspaceharmony` 包标识，沿用现有核心程序集名。鸿蒙包与通用 MixedSpaceVPS 包的核心程序集同名，一个工程只安装其中一种版本；不要把两份源码同时放进 Assets 或 Packages。
 
-Windows x64 编辑器依赖已包含在 `Runtime/MixedSpace/Plugins/x86_64`：`xrloc.dll`、`opencv_world453.dll`、`pose_fusion.dll`。它们仅在 Windows x64 编辑器启用，不进入鸿蒙或其他 Player 构建。鸿蒙与 Windows 编辑器的融合库均为 1.2.0，XRLoc 为 2.3.0；其他原生库版本与同步清单一致。当前两端均使用 28 字节新配置，包含旋转阈值；封装仍保留旧版本配置布局的兼容分支。本次检查编辑器/OpenHarmony 脚本编译、融合回归、独立包导入与示例引用；编辑器仍没有鸿蒙 AR 相机会话，启动过程中可能出现与原工程一致的相机就绪超时。
+Windows x64 编辑器依赖位于 Runtime/MixedSpace/Plugins/x86_64，包括 xrloc.dll、opencv_world453.dll 和 pose_fusion.dll。鸿蒙 ARM64 与 Windows 编辑器均使用 XRLoc 2.4.0 和 PoseFusion 1.2.0。XRLoc 位置先验结构为 72 字节，PoseFusion 配置结构为 28 字节。鸿蒙 AR 相机会话由真机运行。
 
 普通 Unity 编辑器没有团结引擎的 OpenHarmony API，无法编译本包。编辑器可检查场景与配置，相机与定位需要鸿蒙真机。
 
@@ -79,7 +79,7 @@ Windows x64 编辑器依赖已包含在 `Runtime/MixedSpace/Plugins/x86_64`：`x
 
 轻量示例不包含 Core 和 Dependencies 目录。更新 SDK 不会自动替换已导入到 `Assets/Samples` 的场景；先保存自己已配置的场景副本，再在 Package Manager 中重新导入 `HarmonyAdapter` 查看更新后的示例。
 
-本发行版本仅支持鸿蒙。已去除 PICO、Rokid、XVisio、ARFoundation、Android、iOS、WSA、macOS 适配及 VR/XR Management 依赖。保留地图坐标系（XR Space）、通用定位/融合/地图功能和 Windows 编辑器必需依赖。XRLoc 原生库更新至 2.3.0，PoseFusion 为 1.2.0；实际验证结果以随包 Validation.json 为准。
+本发行版本仅支持鸿蒙。已去除 PICO、Rokid、XVisio、ARFoundation、Android、iOS、WSA、macOS 适配及 VR/XR Management 依赖。保留地图坐标系（XR Space）、通用定位/融合/地图功能和 Windows 编辑器必需依赖。XRLoc 原生库更新至 2.4.0，PoseFusion 为 1.2.0；实际验证结果以随包 Validation.json 为准。
 
 ## 许可证
 

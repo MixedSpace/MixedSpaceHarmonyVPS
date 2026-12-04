@@ -14,7 +14,6 @@ namespace MixedSpace.EditorTools
         private string m_VerificationMessage;
         private MessageType m_VerificationType;
         private string m_VerifiedToken;
-        private int m_VerifiedServer;
 
 
         public override void OnInspectorGUI()
@@ -29,7 +28,6 @@ namespace MixedSpace.EditorTools
                 Field("m_ShowRuntimeLogs", "Runtime Log UI");
                 Field("m_PlatformAdapter", "Platform Adapter");
                 Field("m_ApplicationBinding", "Application Binding");
-                DrawServerSettings();
                 // m_ShowToken = EditorGUILayout.Foldout(m_ShowToken, "Connection credential", true);
                 // if (m_ShowToken)
                 // {
@@ -43,8 +41,7 @@ namespace MixedSpace.EditorTools
                     using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(token.stringValue)))
                         verifyRequested = GUILayout.Button(new GUIContent("验证", "验证当前 Token 并导出离线授权缓存"), GUILayout.Width(50));
                 }
-                if (token.stringValue != m_VerifiedToken ||
-                    serializedObject.FindProperty("m_XrLocServer").intValue != m_VerifiedServer)
+                if (token.stringValue != m_VerifiedToken)
                     m_VerificationMessage = null;
                 if (!string.IsNullOrEmpty(m_VerificationMessage))
                     EditorGUILayout.HelpBox(m_VerificationMessage, m_VerificationType);
@@ -69,7 +66,6 @@ namespace MixedSpace.EditorTools
         private void VerifyDeveloperToken(MixedSpaceSDK sdk)
         {
             m_VerifiedToken = sdk.DeveloperToken;
-            m_VerifiedServer = sdk.XrLocServer;
             bool tokenVerified = false;
             try
             {
@@ -104,30 +100,6 @@ namespace MixedSpace.EditorTools
                 EditorUtility.ClearProgressBar();
                 Repaint();
             }
-        }
-
-        private void DrawServerSettings()
-        {
-            var server = serializedObject.FindProperty("m_XrLocServer");
-            var map = serializedObject.FindProperty("m_ServerMapLoad");
-            var localize = serializedObject.FindProperty("m_ServerAddressLocalize");
-            EditorGUI.BeginChangeCheck();
-            int selected = EditorGUILayout.IntPopup("Environment", server.intValue,
-                new[] { "Production (0)", "Test (1)" }, new[] { 0, 1 });
-            if (EditorGUI.EndChangeCheck())
-            {
-                server.intValue = selected;
-                map.stringValue = MixedSpaceNetworkEnvironment.ResolveServer(null, selected, false);
-                localize.stringValue = MixedSpaceNetworkEnvironment.ResolveServer(null, selected, true);
-            }
-            if (server.intValue == 0 || server.intValue == 1)
-            {
-                map.stringValue = MixedSpaceNetworkEnvironment.ResolveServer(map.stringValue, server.intValue, false);
-                localize.stringValue = MixedSpaceNetworkEnvironment.ResolveServer(localize.stringValue, server.intValue, true);
-            }
-            Field("m_ServerMapLoad", "Map Server");
-            Field("m_ServerAddressLocalize", "Localize Server");
-            EditorGUILayout.HelpBox("Switching environment resets both URLs to its defaults. You can edit them afterwards.", MessageType.Info);
         }
 
         private void Field(string path, string label) =>

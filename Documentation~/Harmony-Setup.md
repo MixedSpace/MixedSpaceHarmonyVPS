@@ -1,6 +1,6 @@
 # 华为鸿蒙环境配置
 
-本文适用于使用 MixedSpace Harmony SDK 2.0.0 接入支持华为 AR Engine 的鸿蒙手机和平板。开始前，请先阅读[《开发环境搭建》](https://mixedspace.yuque.com/org-wiki-mixedspace-uztekg/lv82og/3e504713cc72074906c80adbcc0717e5)。鸿蒙工程使用团结引擎 1.8.0（2022.3.62t2），并安装对应编辑器的 OpenHarmony 构建模块；渲染管线使用 Built-in。
+本文适用于使用 MixedSpace Harmony SDK 2.0.2 接入支持华为 AR Engine 的鸿蒙手机和平板。开始前，请先阅读[《开发环境搭建》](https://mixedspace.yuque.com/org-wiki-mixedspace-uztekg/lv82og/3e504713cc72074906c80adbcc0717e5)。鸿蒙工程使用团结引擎 1.8.0（2022.3.62t2），并安装对应编辑器的 OpenHarmony 构建模块；渲染管线使用 Built-in。
 
 ## 1. 导入鸿蒙示例
 
@@ -10,7 +10,7 @@
 
 更新 SDK 不会自动替换已导入到 `Assets/Samples` 的示例场景。升级时先保存自己已配置的场景副本，再重新导入 `HarmonyAdapter` 查看新版示例，避免覆盖手工配置的地图。
 
-鸿蒙 AR Engine 桥接和原生库随鸿蒙发行包提供。当前交付包的 SDK 版本为 2.0.0，XRLoc 为 2.3.0，PoseFusion 为 1.2.0。请使用同一发行版本的运行时代码与原生库。
+鸿蒙 AR Engine 桥接和原生库随鸿蒙发行包提供。当前交付包的 SDK 版本为 2.0.2，XRLoc 为 2.4.0，PoseFusion 为 1.2.0。请使用同一发行版本的运行时代码与原生库。
 
 ## 2. 配置鸿蒙环境
 
@@ -37,7 +37,7 @@ API 14 是当前包的工程配置基线；实际设备还需具备对应 AR Eng
 
 ## 3. 打开示例并检查设备适配器
 
-点击设置窗口的 **打开示例场景**，或在 **Project → Assets → Samples → MixedSpace Harmony SDK → 2.0.0 → HarmonyAdapter → Scenes** 中打开 `SampleScene.unity`。
+点击设置窗口的 **打开示例场景**，或在 **Project → Assets → Samples → MixedSpace Harmony SDK → 2.0.2 → HarmonyAdapter → Scenes** 中打开 `SampleScene.unity`。
 
 在 **Hierarchy** 选中 `MixedSpaceSDK`，确认 Inspector 中的 **Platform Adapter** 指向 `Platform Adapters/HarmonyosSupport` 对象上的 **AREnginePlatformSupport** 组件，并确认 **Run Plan**、**Application Binding** 引用有效。保留 SDK 上的 **MixedSpaceHarmonyBootstrap** 组件及其 SDK 引用。
 
@@ -57,10 +57,12 @@ API 14 是当前包的工程配置基线；实际设备还需具备对应 AR Eng
 
 ## 4. 继续完成首次定位
 
-打开[《快速开始：完成首次定位》](https://mixedspace.yuque.com/org-wiki-mixedspace-uztekg/lv82og/04b33198c36e773a82e138307ef9082d)，在本鸿蒙包的 Inspector 中配置 **Developer Token**，核对 **Environment**、**Map Server** 和 **Localize Server**，并绑定自己的地图。环境选择支持 **Production (0)** 与 **Test (1)**；切换环境会重置默认服务地址，自定义地址在切换后填写。地图绑定通用步骤参照上述文档。轻量鸿蒙示例不携带地图数据，运行前需准备自己的定位地图。需要离线启动时，先联网点击 Token 旁的 **验证** 并确认授权缓存导出成功，保留导出至工程 StreamingAssets 的缓存随应用构建。发布 SDK 目录本身不携带项目 Token、授权缓存或地图数据。
+在 `MixedSpaceSDK` 的 Inspector 中填写 **Developer Token** 并绑定地图。SDK 默认使用 **Production (0)**。使用 **Test (1)** 时，在 SDK 初始化或点击 **验证** 前将 `MixedSpaceEnvironment.UseTestEnvironment` 设为 `true`，并使用该环境签发的 Token。内置服务地址随环境切换，自定义地址仍由接入方配置。需要离线启动时，先联网点击 Token 旁的 **验证**，确认授权缓存已导出到工程的 StreamingAssets，并随应用构建。轻量示例需要绑定自己的地图。地图绑定通用步骤见[《快速开始：完成首次定位》](https://mixedspace.yuque.com/org-wiki-mixedspace-uztekg/lv82og/04b33198c36e773a82e138307ef9082d)。
 
 选中 `XR Space/Map Binding`，点击 Inspector 的 **Open Map Workspace**，通过 **Bind Local Asset** 或 **Download And Bind** 配置地图。批量选择本地地图时，**Bind Selected Local Maps** 会先复用空的 Map Binding，再为其余地图创建节点；已有配置的绑定不会被覆盖。运行前确认每个启用的 Map Binding 都显示 **READY**，空节点本身不能用于定位。
 
-**Run Plan** 优先使用当前鸿蒙发行包随附的 `Runtime/RunPlans/HarmonyRunPlan.asset`，并核对定位模式。该预设默认使用设备端定位。运行前准备好所需本地地图数据；采用其他预设前，先确认其定位配置与当前鸿蒙原生库兼容。
+**Run Plan** 优先使用当前鸿蒙发行包随附的 `Runtime/RunPlans/HarmonyRunPlan.asset`，并核对定位模式。该预设默认使用设备端定位，求解模式为 **Lean And Prior**（4DoF 与位置先验）。位置先验各轴缩放默认为 1，结果距离过滤默认关闭。运行前准备好所需本地地图数据。
+
+在 Run Plan 勾选 **Write Pose Logs + Images** 后，XRLoc 原生回调会写入应用持久数据目录。文件名为 `xrloc_native_<时间戳>_<会话 ID>.log`，每次运行使用独立文件。
 
 将示例场景加入构建列表，完成鸿蒙签名后构建并安装到目标真机。首次运行时授予相机权限；使用 GPS 地理定位功能时，还需开启系统定位并授予相应定位权限。权限声明与运行时授权均需满足后，再在地图覆盖区域检查相机画面、跟踪状态和定位结果，并移动设备确认虚拟内容保持在预期位置。编辑器可用于检查场景、资源引用和点云预览，鸿蒙相机会话与定位效果需要在真机验证。

@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace MixedSpace
 {
-    /// <summary>Native "Server" profile selector shown on the MixedSpaceSDK Inspector.</summary>
+    /// <summary>Native server profiles used by the SDK.</summary>
     public enum MixedSpaceXrLocServer
     {
         Production = 0,
@@ -105,7 +105,10 @@ namespace MixedSpace
         public int mapId;
     }
 
-    /// <summary>One map point cloud sample (12 bytes).</summary>
+    /// <summary>
+    /// 地图位置、椭球搜索范围及结果过滤半径。按 8 字节对齐，共 72 字节。
+    /// Map position, ellipsoid search bounds and result filter radius; 72 bytes with 8-byte alignment.
+    /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     internal struct MixedSpaceXrLocPosePrior
     {
@@ -113,6 +116,11 @@ namespace MixedSpace
         public double x;
         public double y;
         public double z;
+        public double scaleX;
+        public double scaleY;
+        public double scaleZ;
+        public double radius;
+        public double filterRadius;
     }
 
     /// <summary>
@@ -153,12 +161,12 @@ namespace MixedSpace
         private static extern int VerifyKeyRaw([MarshalAs(UnmanagedType.LPStr)] string localKey);
 
         /// <summary>
-        /// Selects the native server profile before token verification.
-        /// Returns 0 (MixedSpaceXrLocStatus.Ok) on success; -1 means the key spelling
-        /// or the value fell outside the accepted set (only 0 and 1 are valid).
+        /// Selects the configured native server before token verification. Returns 0 on success.
         /// </summary>
         internal static int SetServer(int serverId)
         {
+            if (serverId != 0 && serverId != 1)
+                throw new ArgumentOutOfRangeException(nameof(serverId), "Expected Production=0 or Test=1.");
             return SetIntegerRaw("Server", serverId);
         }
 

@@ -46,6 +46,18 @@ namespace MixedSpace.XR
             int? priorNearestNeighborCountMax = null,
             Vector3? priorScale = null,
             float? priorRadius = null)
+            : this(additions, removals, solverType, priorNearestNeighborCountMin,
+                priorNearestNeighborCountMax, priorScale, priorRadius, null) { }
+
+        public MixedSpaceProviderPlan(
+            IEnumerable<MixedSpaceMapDefinition> additions,
+            IEnumerable<MixedSpaceMapDefinition> removals,
+            MixedSpaceSolverType? solverType,
+            int? priorNearestNeighborCountMin,
+            int? priorNearestNeighborCountMax,
+            Vector3? priorScale,
+            float? priorRadius,
+            float? filterRadius)
         {
             Additions = Snapshot(additions);
             Removals = Snapshot(removals);
@@ -54,6 +66,7 @@ namespace MixedSpace.XR
             PriorNearestNeighborCountMax = priorNearestNeighborCountMax;
             PriorScale = priorScale;
             PriorRadius = priorRadius;
+            FilterRadius = filterRadius;
         }
 
         public IReadOnlyList<MixedSpaceMapDefinition> Additions { get; }
@@ -63,6 +76,7 @@ namespace MixedSpace.XR
         public int? PriorNearestNeighborCountMax { get; }
         public Vector3? PriorScale { get; }
         public float? PriorRadius { get; }
+        public float? FilterRadius { get; }
 
         private static IReadOnlyList<MixedSpaceMapDefinition> Snapshot(
             IEnumerable<MixedSpaceMapDefinition> maps)

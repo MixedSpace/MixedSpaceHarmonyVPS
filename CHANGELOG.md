@@ -1,3 +1,14 @@
+# 2026-12-03 MixedSpace Harmony SDK 2.0.2
+
+- SDK 源码和发布 ZIP 同步至 2.0.2。XRLoc 为 2.4.0，PoseFusion 为 1.2.0。
+- 同步 XRLoc 原生日志回调。开启 Write Pose Logs + Images 时，沿用现有日志脱敏与后台批量写入。
+
+# 2026-12-02 XRLoc 2.4.0 与参考工程同步
+
+- 鸿蒙 ARM64 和 Win64 编辑器使用同批 XRLoc 2.4.0。PoseFusion 保持 1.2.0。
+- 同步 4DoF、椭球位置先验、结果距离过滤和通用定位预设。鸿蒙示例的设备端预设启用 Lean And Prior。
+- 默认授权环境随参考工程使用 Production。使用 Test Token 时，在验证和初始化前配置 Test 环境。
+
 # 2026-11-19 示例地图绑定节点修正
 
 - 恢复发布示例中的 XR Space/Map Binding 节点及 MixedSpaceMapBinding 组件，保留未配置状态和空地图数据。

@@ -276,6 +276,7 @@ namespace MixedSpace
 
         private void AttachNativeLogSink()
         {
+            MixedSpaceNativeLogBridge.ConfigureFile(m_Composition.WritePoseLogs);
             if (m_NativeLogCallbackRegistered)
                 return;
 
@@ -288,7 +289,7 @@ namespace MixedSpace
         /// <summary>
         /// One-shot xrloc library configuration at SDK startup, next to the native
         /// log sink. Deliberately not repeated per token verification. The value
-        /// comes from the MixedSpaceSDK Inspector (Test = 0, Production = 1).
+        /// comes from the SDK environment switch (Production = 0, Test = 1).
         /// </summary>
         private void ConfigureXrLocServer()
         {

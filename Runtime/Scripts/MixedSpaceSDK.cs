@@ -9,7 +9,7 @@ namespace MixedSpace
 {
     public class MixedSpaceSDK : MonoBehaviour
     {
-        public const string PackageVersion = "2.0.0";
+        public const string PackageVersion = "2.0.2";
 
         [SerializeField] private MixedSpaceRunPlan m_RunPlan;
         [SerializeField, Tooltip("Display on-device logs and error popups, including token validation, localization and pose fusion.")]
@@ -26,14 +26,11 @@ namespace MixedSpace
         [SerializeField]
         [Tooltip("SDK 开发者令牌。\nSDK developer token")]
         private string m_DeveloperToken = "";
-        [SerializeField] private string m_ServerMapLoad = MixedSpaceNetworkEnvironment.DefaultMapServer;
-        [SerializeField] private string m_ServerAddressLocalize = MixedSpaceNetworkEnvironment.DefaultLocalizeServer;
+        [SerializeField, HideInInspector] private string m_ServerMapLoad = MixedSpaceNetworkEnvironment.DefaultMapServer;
+        [SerializeField, HideInInspector] private string m_ServerAddressLocalize = MixedSpaceNetworkEnvironment.DefaultLocalizeServer;
         
-        [SerializeField]
-        [Tooltip("Production=0、Test=1；选择原生认证环境和默认 HTTP 端点。\nProduction=0, Test=1. Selects native authentication and default HTTP endpoints.")]
-        private int m_XrLocServer = (int)MixedSpaceXrLocServer.Production;
-        /// <summary>Native xrloc server profile selected on the Inspector.</summary>
-        public int XrLocServer => m_XrLocServer;
+        /// <summary>Selected native xrloc server profile used by the SDK.</summary>
+        public int XrLocServer => MixedSpaceEnvironment.XrLocServerId;
 
         /// <summary>
         /// Developer token used by validation and cloud requests.
@@ -331,7 +328,7 @@ namespace MixedSpace
                   HandlePlatformTrackingLost,
                   () => m_ServerMapLoad,
                   () => m_ServerAddressLocalize,
-                  () => (int)m_XrLocServer);
+                  () => XrLocServer);
 
         private MixedSpaceRuntimeDiagnostics Diagnostics =>
             m_Diagnostics ??= new MixedSpaceRuntimeDiagnostics(
